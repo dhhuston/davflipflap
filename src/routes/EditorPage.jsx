@@ -40,7 +40,6 @@ function EditorPage() {
   const [focusedCell, setFocusedCell] = useState({ row: 0, col: 0 });
   const [pasteText, setPasteText] = useState("");
   const [toolMode, setToolMode] = useState("text");
-  const [textBrushColor, setTextBrushColor] = useState("#E6C88E");
   const [artBrushColor, setArtBrushColor] = useState("#22C55E");
   const wsClientRef = useRef(null);
 
@@ -76,7 +75,6 @@ function EditorPage() {
       row: clamp(prev.row, 0, activeScene.rows - 1),
       col: clamp(prev.col, 0, activeScene.cols - 1)
     }));
-    setTextBrushColor((prev) => normalizeColor(prev, activeScene.theme.textColor));
     setArtBrushColor((prev) => normalizeColor(prev, activeScene.palette[0] ?? "#22C55E"));
   }, [activeScene.cols, activeScene.rows, activeScene.id, activeScene.palette, activeScene.theme.textColor]);
 
@@ -93,14 +91,14 @@ function EditorPage() {
     });
   }
 
-  function setCellValue(row, col, rawChar, color = textBrushColor) {
+  function setCellValue(row, col, rawChar) {
     patchActiveScene((scene) => {
       const nextGrid = scene.grid.map((line) => line.map((cell) => ({ ...cell })));
       const existing = ensureCell(nextGrid[row][col], scene.theme.textColor, scene.palette[0] ?? scene.theme.textColor, null);
       nextGrid[row][col] = {
         ...existing,
         char: normalizeChar(rawChar, scene.charset),
-        textFg: normalizeColor(color, existing.textFg)
+        textFg: scene.theme.textColor
       };
       return { ...scene, grid: nextGrid };
     });
@@ -179,19 +177,15 @@ function EditorPage() {
       const nextGrid = field === "textColor"
         ? scene.grid.map((row) =>
             row.map((cell) => {
-              const safeCell = ensureCell(cell, scene.theme.textColor, scene.palette[0] ?? scene.theme.textColor, null);
-              if (safeCell.char === " ") {
-                return { ...safeCell, textFg: safeColor };
-              }
-              return safeCell;
+              const safeCell = ensureCell(cell, safeColor, scene.palette[0] ?? safeColor, null);
+              return safeCell.char === "■"
+                ? safeCell
+                : { ...safeCell, textFg: safeColor };
             })
           )
         : scene.grid;
       return { ...scene, theme: nextTheme, grid: nextGrid };
     });
-    if (field === "textColor") {
-      setTextBrushColor(normalizeColor(color, activeScene.theme.textColor));
-    }
   }
 
   function handlePaletteChange(rawValue) {
@@ -211,11 +205,10 @@ function EditorPage() {
       const nextPalette = [...preset.palette];
       const nextGrid = scene.grid.map((row) =>
         row.map((cell) => {
-          const safeCell = ensureCell(cell, scene.theme.textColor, scene.palette[0] ?? scene.theme.textColor, null);
-          if (safeCell.char === " ") {
-            return { ...safeCell, textFg: nextTheme.textColor };
-          }
-          return safeCell;
+          const safeCell = ensureCell(cell, nextTheme.textColor, nextPalette[0] ?? nextTheme.textColor, null);
+          return safeCell.char === "■"
+            ? safeCell
+            : { ...safeCell, textFg: nextTheme.textColor };
         })
       );
       return {
@@ -225,7 +218,6 @@ function EditorPage() {
         grid: nextGrid
       };
     });
-    setTextBrushColor(preset.theme.textColor);
     setArtBrushColor(preset.palette[0] ?? preset.theme.textColor);
   }
 
@@ -373,7 +365,7 @@ function EditorPage() {
   function handlePasteApply() {
     patchActiveScene((scene) => ({
       ...scene,
-      grid: pasteTextToGrid(scene.grid, pasteText, scene.charset, textBrushColor)
+      grid: pasteTextToGrid(scene.grid, pasteText, scene.charset, scene.theme.textColor)
     }));
   }
 
@@ -433,7 +425,7 @@ function EditorPage() {
       if (toolMode === "art") {
         paintSquare(focusedCell.row, focusedCell.col, artBrushColor);
       } else {
-        setCellValue(focusedCell.row, focusedCell.col, event.key, textBrushColor);
+        setCellValue(focusedCell.row, focusedCell.col, event.key);
       }
       if (focusedCell.col < activeScene.cols - 1) {
         moveFocus(0, 1);
@@ -478,7 +470,6 @@ function EditorPage() {
           flipMode={appState.flipMode}
           rotation={appState.rotation}
           toolMode={toolMode}
-          textBrushColor={textBrushColor}
           artBrushColor={artBrushColor}
           themePresets={THEME_PRESETS}
           selectedThemePresetId={selectedThemePresetId}
@@ -487,7 +478,6 @@ function EditorPage() {
           onFlipModeChange={handleFlipModeChange}
           onRotationChange={handleRotationChange}
           onToolModeChange={setToolMode}
-          onTextBrushColorChange={(color) => setTextBrushColor(normalizeColor(color, activeScene.theme.textColor))}
           onArtBrushColorChange={(color) => setArtBrushColor(normalizeColor(color, activeScene.palette[0] ?? "#22C55E"))}
           onThemeChange={handleThemeChange}
           onPaletteChange={handlePaletteChange}

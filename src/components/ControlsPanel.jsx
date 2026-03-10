@@ -3,7 +3,6 @@ function ControlsPanel({
   flipMode,
   rotation,
   toolMode,
-  textBrushColor,
   artBrushColor,
   themePresets,
   selectedThemePresetId,
@@ -12,7 +11,6 @@ function ControlsPanel({
   onFlipModeChange,
   onRotationChange,
   onToolModeChange,
-  onTextBrushColorChange,
   onArtBrushColorChange,
   onThemeChange,
   onPaletteChange,
@@ -122,15 +120,6 @@ function ControlsPanel({
         </select>
       </div>
       <div className="field-row">
-        <label htmlFor="textBrush">Text Brush</label>
-        <input
-          id="textBrush"
-          type="color"
-          value={textBrushColor}
-          onChange={(event) => onTextBrushColorChange(event.target.value)}
-        />
-      </div>
-      <div className="field-row">
         <label htmlFor="artBrush">Art Brush</label>
         <input
           id="artBrush"
@@ -155,10 +144,7 @@ function ControlsPanel({
             type="button"
             className="palette-swatch"
             style={{ backgroundColor: color }}
-            onClick={() => {
-              onTextBrushColorChange(color);
-              onArtBrushColorChange(color);
-            }}
+            onClick={() => onArtBrushColorChange(color)}
             aria-label={`Use ${color}`}
           />
         ))}

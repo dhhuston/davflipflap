@@ -55,7 +55,8 @@ function sanitizeScene(scene, index) {
       const char = charset.includes(safeCell.char) || safeCell.char === "■" ? safeCell.char : " ";
       return {
         ...safeCell,
-        char
+        char,
+        textFg: theme.textColor
       };
     })
   );

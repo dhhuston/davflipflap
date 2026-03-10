@@ -22,10 +22,14 @@ function randomColor(colors, fallback) {
   return colors[idx] ?? fallback;
 }
 
+function isArtChar(char) {
+  return char === "■";
+}
+
 function resolveCellColor(cell, theme, char) {
-  const safeText = cell?.textFg ?? cell?.fg ?? theme?.textColor ?? "#E6C88E";
+  const safeText = theme?.textColor ?? "#E6C88E";
   const safeArt = cell?.artFg ?? cell?.fg ?? safeText;
-  return char === "■" ? safeArt : safeText;
+  return isArtChar(char) ? safeArt : safeText;
 }
 
 function FlapCell({
@@ -54,16 +58,14 @@ function FlapCell({
     const pool = [...(Array.isArray(charset) ? charset : []), "■"];
     return [...new Set(pool)];
   }, [charset]);
-  const colorPool = useMemo(() => {
+  const artColorPool = useMemo(() => {
     const pool = [
       ...(Array.isArray(palette) ? palette : []),
-      cell?.textFg,
       cell?.artFg,
-      cell?.fg,
-      theme?.textColor
+      cell?.fg
     ].filter(Boolean);
     return [...new Set(pool)];
-  }, [palette, cell?.textFg, cell?.artFg, cell?.fg, theme?.textColor]);
+  }, [palette, cell?.artFg, cell?.fg]);
 
   useEffect(() => {
     const next = value;
@@ -92,16 +94,17 @@ function FlapCell({
         window.clearInterval(timer);
         return;
       }
+      const nextChar = randomChar(symbolPool);
       setDisplay({
-        char: randomChar(symbolPool),
-        color: randomColor(colorPool, targetColor)
+        char: nextChar,
+        color: isArtChar(nextChar) ? randomColor(artColorPool, cell?.artFg ?? targetColor) : (theme?.textColor ?? targetColor)
       });
     }, timing.ms);
 
     return () => {
       window.clearInterval(timer);
     };
-  }, [value, timing, animate, cell, theme, symbolPool, colorPool]);
+  }, [value, timing, animate, cell, theme, symbolPool, artColorPool]);
 
   const cellBg = cell?.bg ?? theme?.cellBg ?? "#181B21";
   const cellEdge = theme?.cellEdge ?? "#30343A";
